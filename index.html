@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BefundKlar — Dein KI-Gesundheitsassistent</title>
+<meta name="description" content="KI-gestützter Symptomchecker & Arztbrief-Erklärer auf Deutsch. Powered by Claude AI.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EEECE6;--surface3:#E4E1D8;
+  --text:#1C1B18;--text2:#6A6860;--text3:#9E9C96;
+  --accent:#1B6B4A;--accent2:#E6F2EC;--accent3:#B8DDC8;--accent-text:#145538;
+  --warn:#C4490A;--warn-bg:#FEF0E8;--warn-border:#F5C4A0;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.13);
+  --shadow:0 2px 16px rgba(0,0,0,0.06);
+  --r:14px;--r-sm:9px;--r-xs:6px;
+  --skin:#E8D5C4;--skin-stroke:#C4A882;--skin-hover:#D4BFA8;--skin-active:#B8DDC8;
+  --skin-active-stroke:#1B6B4A;
+}
+[data-theme="dark"]{
+  --bg:#111210;--surface:#1C1D1A;--surface2:#242522;--surface3:#2E2F2C;
+  --text:#F0EEE8;--text2:#A0A098;--text3:#686660;
+  --accent:#3DB876;--accent2:#0F2D1E;--accent3:#1A4A30;--accent-text:#7DD9A8;
+  --warn:#F07040;--warn-bg:#1F1008;--warn-border:#5A2A10;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --shadow:0 2px 20px rgba(0,0,0,0.3);
+  --skin:#8B7A6B;--skin-stroke:#6B5D50;--skin-hover:#7A6B5E;--skin-active:#1A4A30;
+  --skin-active-stroke:#3DB876;
+}
+[data-theme="light"]{
+  --bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EEECE6;--surface3:#E4E1D8;
+  --text:#1C1B18;--text2:#6A6860;--text3:#9E9C96;
+  --accent:#1B6B4A;--accent2:#E6F2EC;--accent3:#B8DDC8;--accent-text:#145538;
+  --warn:#C4490A;--warn-bg:#FEF0E8;--warn-border:#F5C4A0;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.13);
+  --shadow:0 2px 16px rgba(0,0,0,0.06);
+  --skin:#E8D5C4;--skin-stroke:#C4A882;--skin-hover:#D4BFA8;--skin-active:#B8DDC8;
+  --skin-active-stroke:#1B6B4A;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background 0.3s,color 0.3s}
+.app{max-width:800px;margin:0 auto;padding:0 0 80px}
+.header{padding:28px 28px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-name{font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:-0.2px}
+.logo-name span{color:var(--accent)}
+.header-right{display:flex;align-items:center;gap:10px}
+.badge{font-size:11px;font-weight:500;background:var(--accent2);color:var(--accent-text);padding:4px 10px;border-radius:20px;border:1px solid var(--accent3)}
+.theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:background 0.15s}
+.theme-btn:hover{background:var(--surface3)}
+.hero{padding:4px 28px 24px}
+.hero h1{font-family:'DM Serif Display',serif;font-size:34px;line-height:1.15;letter-spacing:-0.4px;margin-bottom:8px}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero p{font-size:14px;color:var(--text2);line-height:1.6;max-width:440px}
+.nav{padding:0 28px;display:flex;gap:5px;margin-bottom:20px;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{padding:8px 16px;border-radius:50px;font-size:13px;font-weight:500;cursor:pointer;border:1.5px solid var(--border2);background:var(--surface);color:var(--text2);white-space:nowrap;transition:all 0.15s;flex-shrink:0}
+.nav-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nav-btn:hover:not(.active){background:var(--surface2);color:var(--text)}
+.card{margin:0 28px;background:var(--surface);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+.card-body{padding:24px}
+.panel{display:none}.panel.active{display:block}
+label.lbl{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:7px;display:block;letter-spacing:0.02em}
+textarea,input[type=text]{width:100%;padding:12px 14px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:var(--surface2);border:1.5px solid var(--border2);border-radius:var(--r-sm);outline:none;line-height:1.6;transition:border-color 0.15s;resize:none}
+textarea:focus,input[type=text]:focus{border-color:var(--accent)}
+textarea::placeholder,input::placeholder{color:var(--text3)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.chip{font-size:12px;padding:5px 12px;border-radius:50px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;transition:all 0.15s}
+.chip:hover{background:var(--accent2);color:var(--accent-text);border-color:var(--accent3)}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn{margin-top:14px;width:100%;padding:13px;background:var(--accent);color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;border:none;border-radius:var(--r-sm);cursor:pointer;transition:opacity 0.15s,transform 0.1s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{opacity:0.87}.btn:active{transform:scale(0.99)}.btn:disabled{opacity:0.45;cursor:default}
+.btn-sec{background:var(--surface2);color:var(--text);border:1.5px solid var(--border2)}
+.btn-sec:hover{background:var(--surface3);opacity:1}
+.result{margin-top:18px;border-top:1px solid var(--border);padding-top:18px;display:none}
+.result.show{display:block}
+.result-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.result-lbl{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent)}
+.result-text{font-size:14px;line-height:1.8;color:var(--text)}
+.result-text strong{font-weight:600;color:var(--text)}
+.disclaimer{margin-top:14px;padding:11px 13px;background:var(--warn-bg);border-radius:var(--r-sm);border:1px solid var(--warn-border);border-left:3px solid var(--warn);font-size:12px;color:var(--warn);line-height:1.5}
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+.spinner-dark{border-color:var(--border2);border-top-color:var(--accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.divider{margin:18px 0;border:none;border-top:1px solid var(--border)}
+
+/* Body Map */
+.body-map-wrap{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.body-svg-wrap{flex-shrink:0;position:relative}
+.body-svg-wrap svg{filter:drop-shadow(0 2px 8px rgba(0,0,0,0.08))}
+.body-zone{cursor:pointer;fill:var(--skin);stroke:var(--skin-stroke);stroke-width:0.8;transition:fill 0.2s,stroke 0.2s,filter 0.2s}
+.body-zone:hover{fill:var(--skin-hover);filter:brightness(0.95)}
+.body-zone.active{fill:var(--skin-active);stroke:var(--skin-active-stroke);stroke-width:1.4}
+.body-tooltip{position:absolute;pointer-events:none;background:var(--text);color:var(--bg);font-size:11px;font-weight:500;padding:4px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity 0.15s;z-index:10}
+.body-tooltip.show{opacity:1}
+
+.body-labels{flex:1;min-width:160px}
+.body-label-title{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:10px}
+.selected-parts{display:flex;flex-wrap:wrap;gap:6px;min-height:32px}
+.part-tag{display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:50px;background:var(--accent2);color:var(--accent-text);border:1px solid var(--accent3);animation:tagIn 0.2s ease}
+@keyframes tagIn{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}
+.part-tag button{background:none;border:none;cursor:pointer;color:var(--accent-text);font-size:13px;line-height:1;padding:0}
+.view-toggle{display:flex;gap:4px;margin-bottom:12px}
+.view-toggle button{padding:5px 12px;font-size:11px;font-weight:500;border-radius:50px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif}
+.view-toggle button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.history-list{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow-y:auto;scrollbar-width:thin}
+.history-item{padding:12px 14px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--surface2);cursor:pointer;transition:background 0.15s}
+.history-item:hover{background:var(--surface3)}
+.history-date{font-size:11px;color:var(--text3);margin-bottom:4px}
+.history-q{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-type{font-size:11px;padding:2px 8px;border-radius:50px;background:var(--accent2);color:var(--accent-text);display:inline-block}
+.empty-state{text-align:center;padding:32px 20px;color:var(--text3);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
+.stat{background:var(--surface);padding:14px 16px;text-align:center}
+.stat-num{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text)}
+.stat-desc{font-size:11px;color:var(--text3);margin-top:2px}
+.med-input-row{display:flex;gap:8px;margin-bottom:8px}
+.med-input-row input{flex:1}
+.med-tag-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:28px}
+.med-tag{display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:50px;background:var(--surface2);border:1px solid var(--border2);color:var(--text)}
+.med-tag button{background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;line-height:1;padding:0}
+.notfall-info{padding:14px;background:var(--warn-bg);border-radius:var(--r-sm);border:1px solid var(--warn-border);margin-bottom:14px;font-size:13px;color:var(--warn);line-height:1.6}
+.notfall-num{font-size:22px;font-weight:600;color:var(--warn);display:block;margin-top:4px}
+.clinic-list{display:flex;flex-direction:column;gap:8px}
+.clinic-card{padding:12px 14px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--surface2)}
+.clinic-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px}
+.clinic-meta{font-size:12px;color:var(--text2)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M9 1.5C9 1.5 4 3.5 4 8.5C4 11.5 6.5 13.5 9 14C11.5 13.5 14 11.5 14 8.5C14 3.5 9 1.5 9 1.5Z" fill="white" opacity="0.9"/>
+          <rect x="8.1" y="5.5" width="1.8" height="4.5" rx="0.9" fill="#1B6B4A"/>
+          <rect x="6.7" y="7" width="4.5" height="1.8" rx="0.9" fill="#1B6B4A"/>
+        </svg>
+      </div>
+      <span class="logo-name">Befund<span>Klar</span></span>
+    </div>
+    <div class="header-right">
+      <span class="badge">3 Checks gratis</span>
+      <button class="theme-btn" id="theme-toggle" title="Theme wechseln">☀</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h1>Dein Körper,<br><em>endlich verständlich.</em></h1>
+    <p>KI-Symptomanalyse, Arztbrief-Erklärer, Medikamenten-Check & Notaufnahme-Finder — alles auf Deutsch.</p>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('symptom',this)">Symptom-Checker</button>
+    <button class="nav-btn" onclick="switchTab('befund',this)">Arztbrief erklären</button>
+    <button class="nav-btn" onclick="switchTab('medcheck',this)">Medikamenten-Check</button>
+    <button class="nav-btn" onclick="switchTab('notfall',this)">Notaufnahme</button>
+    <button class="nav-btn" onclick="switchTab('history',this)">Verlauf</button>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+
+      <!-- SYMPTOM -->
+      <div id="panel-symptom" class="panel active">
+        <label class="lbl">Wo tut es weh? — Klicke auf die betroffene Stelle</label>
+        
+        <div class="view-toggle">
+          <button class="active" onclick="switchView('front',this)">Vorderseite</button>
+          <button onclick="switchView('back',this)">Rückseite</button>
+        </div>
+
+        <div class="body-map-wrap">
+          <div class="body-svg-wrap">
+            <div class="body-tooltip" id="body-tooltip"></div>
+
+            <!-- FRONT VIEW -->
+            <svg id="body-front" width="220" height="460" viewBox="0 0 220 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Head -->
+              <path class="body-zone" data-zone="Kopf (Stirn)" d="M110,18 C96,18 84,24 80,34 L80,48 C80,48 94,46 110,46 C126,46 140,48 140,48 L140,34 C136,24 124,18 110,18Z"/>
+              <path class="body-zone" data-zone="Kopf (Schläfe links)" d="M80,34 C76,40 74,48 74,56 L74,62 C76,58 78,52 80,48Z"/>
+              <path class="body-zone" data-zone="Kopf (Schläfe rechts)" d="M140,34 C144,40 146,48 146,56 L146,62 C144,58 142,52 140,48Z"/>
+              <path class="body-zone" data-zone="Gesicht" d="M80,48 C78,52 76,58 74,62 C74,70 76,80 82,88 C88,96 98,100 110,100 C122,100 132,96 138,88 C144,80 146,70 146,62 C144,58 142,52 140,48 C140,48 126,46 110,46 C94,46 80,48 80,48Z"/>
+              <path class="body-zone" data-zone="Kiefer / Kinn" d="M82,88 C88,96 98,100 110,100 C122,100 132,96 138,88 C136,94 126,104 110,104 C94,104 84,94 82,88Z"/>
+              
+              <!-- Neck -->
+              <path class="body-zone" data-zone="Hals" d="M96,100 C96,100 94,108 94,116 L126,116 C126,108 124,100 124,100 C120,102 116,104 110,104 C104,104 100,102 96,100Z"/>
+              
+              <!-- Shoulders -->
+              <path class="body-zone" data-zone="Schulter links" d="M94,116 C94,116 80,118 64,124 C52,130 42,138 38,144 L48,148 C52,140 60,132 72,126 C82,122 94,120 94,120Z"/>
+              <path class="body-zone" data-zone="Schulter rechts" d="M126,116 C126,116 140,118 156,124 C168,130 178,138 182,144 L172,148 C168,140 160,132 148,126 C138,122 126,120 126,120Z"/>
+              
+              <!-- Chest -->
+              <path class="body-zone" data-zone="Brust links" d="M94,120 C82,122 72,126 64,132 L60,148 L62,170 L110,170 L110,120 C104,120 98,120 94,120Z"/>
+              <path class="body-zone" data-zone="Brust rechts" d="M126,120 C138,122 148,126 156,132 L160,148 L158,170 L110,170 L110,120 C116,120 122,120 126,120Z"/>
+              
+              <!-- Upper arms -->
+              <path class="body-zone" data-zone="Oberarm links" d="M38,144 L48,148 C52,140 60,148 60,148 L62,170 L56,170 C48,170 42,170 36,168 L28,188 C26,192 24,196 24,200 L16,200 C16,194 18,186 22,178 C26,168 32,156 38,144Z"/>
+              <path class="body-zone" data-zone="Oberarm rechts" d="M182,144 L172,148 C168,140 160,148 160,148 L158,170 L164,170 C172,170 178,170 184,168 L192,188 C194,192 196,196 196,200 L204,200 C204,194 202,186 198,178 C194,168 188,156 182,144Z"/>
+              
+              <!-- Abdomen -->
+              <path class="body-zone" data-zone="Oberbauch / Magen" d="M62,170 L158,170 L156,200 L64,200Z"/>
+              <path class="body-zone" data-zone="Bauchnabel-Region" d="M64,200 L156,200 L154,230 L66,230Z"/>
+              <path class="body-zone" data-zone="Unterbauch links" d="M66,230 L110,230 L110,262 L72,262Z"/>
+              <path class="body-zone" data-zone="Unterbauch rechts" d="M110,230 L154,230 L148,262 L110,262Z"/>
+
+              <!-- Forearms -->
+              <path class="body-zone" data-zone="Unterarm links" d="M16,200 L24,200 C24,210 22,220 20,232 L14,260 C12,268 10,276 10,282 L2,280 C4,272 6,262 8,252 C10,240 14,220 16,200Z"/>
+              <path class="body-zone" data-zone="Unterarm rechts" d="M204,200 L196,200 C196,210 198,220 200,232 L206,260 C208,268 210,276 210,282 L218,280 C216,272 214,262 212,252 C210,240 206,220 204,200Z"/>
+              
+              <!-- Hands -->
+              <path class="body-zone" data-zone="Hand links" d="M2,280 L10,282 C10,290 8,298 6,308 C4,316 2,322 2,326 C0,330 -2,336 0,338 C2,336 4,334 6,328 C6,332 4,338 4,342 C6,340 8,336 8,332 C8,336 6,342 6,346 C8,344 10,340 10,336 C10,340 8,346 8,348 C10,346 12,340 12,334 C14,326 14,316 14,306 C14,298 12,290 10,282Z" style="stroke-width:0.5"/>
+              <path class="body-zone" data-zone="Hand rechts" d="M218,280 L210,282 C210,290 212,298 214,308 C216,316 218,322 218,326 C220,330 222,336 220,338 C218,336 216,334 214,328 C214,332 216,338 216,342 C214,340 212,336 212,332 C212,336 214,342 214,346 C212,344 210,340 210,336 C210,340 212,346 212,348 C210,346 208,340 208,334 C206,326 206,316 206,306 C206,298 208,290 210,282Z" style="stroke-width:0.5"/>
+
+              <!-- Hip / Groin -->
+              <path class="body-zone" data-zone="Leiste / Hüfte links" d="M72,262 L110,262 L106,286 L78,286Z"/>
+              <path class="body-zone" data-zone="Leiste / Hüfte rechts" d="M110,262 L148,262 L142,286 L114,286Z"/>
+
+              <!-- Thighs -->
+              <path class="body-zone" data-zone="Oberschenkel links" d="M78,286 L106,286 C104,300 100,316 96,332 L92,350 L68,350 C70,336 72,318 74,302Z"/>
+              <path class="body-zone" data-zone="Oberschenkel rechts" d="M114,286 L142,286 C140,302 138,318 136,332 L132,350 L152,350 C150,336 148,318 146,302Z"/>
+
+              <!-- Knees -->
+              <path class="body-zone" data-zone="Knie links" d="M68,350 L92,350 C90,358 88,366 86,372 L84,378 L64,378 C66,370 68,362 68,350Z"/>
+              <path class="body-zone" data-zone="Knie rechts" d="M132,350 L152,350 C152,362 154,370 156,378 L136,378 C134,366 130,358 132,350Z"/>
+
+              <!-- Shins -->
+              <path class="body-zone" data-zone="Unterschenkel links" d="M64,378 L84,378 C82,390 80,402 78,414 L76,428 L58,428 C60,414 62,398 64,378Z"/>
+              <path class="body-zone" data-zone="Unterschenkel rechts" d="M136,378 L156,378 C158,398 160,414 162,428 L144,428 C142,414 140,402 138,390Z"/>
+
+              <!-- Feet -->
+              <path class="body-zone" data-zone="Fuß links" d="M58,428 L76,428 C76,434 74,440 72,444 C68,450 62,454 54,456 C50,456 46,454 46,450 C46,446 50,440 54,436Z"/>
+              <path class="body-zone" data-zone="Fuß rechts" d="M144,428 L162,428 C166,440 174,446 174,450 C174,454 170,456 166,456 C158,454 152,450 148,444 C146,440 144,434 144,428Z"/>
+            </svg>
+
+            <!-- BACK VIEW -->
+            <svg id="body-back" width="220" height="460" viewBox="0 0 220 460" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none">
+              <!-- Head back -->
+              <path class="body-zone" data-zone="Hinterkopf" d="M110,18 C96,18 84,24 80,34 L78,58 C78,74 82,86 90,94 C96,100 102,102 110,104 C118,102 124,100 130,94 C138,86 142,74 142,58 L140,34 C136,24 124,18 110,18Z"/>
+              
+              <!-- Neck back -->
+              <path class="body-zone" data-zone="Nacken" d="M90,94 C96,100 102,102 110,104 C118,102 124,100 130,94 C132,100 132,108 130,116 L90,116 C88,108 88,100 90,94Z"/>
+              
+              <!-- Shoulders back -->
+              <path class="body-zone" data-zone="Schulter links (hinten)" d="M90,116 C90,116 76,118 62,124 C50,130 40,138 36,144 L46,148 C50,140 58,132 70,126 C80,122 90,120 90,120Z"/>
+              <path class="body-zone" data-zone="Schulter rechts (hinten)" d="M130,116 C130,116 144,118 158,124 C170,130 180,138 184,144 L174,148 C170,140 162,132 150,126 C140,122 130,120 130,120Z"/>
+              
+              <!-- Upper back -->
+              <path class="body-zone" data-zone="Oberer Rücken links" d="M90,120 L110,120 L110,170 L60,170 L62,148 C68,132 78,124 90,120Z"/>
+              <path class="body-zone" data-zone="Oberer Rücken rechts" d="M130,120 L110,120 L110,170 L160,170 L158,148 C152,132 142,124 130,120Z"/>
+
+              <!-- Upper arms back -->
+              <path class="body-zone" data-zone="Oberarm links (hinten)" d="M36,144 L46,148 C50,140 58,148 58,148 L60,170 L54,170 C46,170 40,170 34,168 L26,188 C24,192 22,196 22,200 L14,200 C14,194 16,186 20,178 C24,168 30,156 36,144Z"/>
+              <path class="body-zone" data-zone="Oberarm rechts (hinten)" d="M184,144 L174,148 C170,140 162,148 162,148 L160,170 L166,170 C174,170 180,170 186,168 L194,188 C196,192 198,196 198,200 L206,200 C206,194 204,186 200,178 C196,168 190,156 184,144Z"/>
+
+              <!-- Mid back / spine area -->
+              <path class="body-zone" data-zone="Mittlerer Rücken / Wirbelsäule" d="M60,170 L160,170 L158,200 L62,200Z"/>
+              
+              <!-- Lower back -->
+              <path class="body-zone" data-zone="Lendenwirbelsäule (LWS)" d="M62,200 L158,200 L156,236 L64,236Z"/>
+              
+              <!-- Sacrum / Tailbone -->
+              <path class="body-zone" data-zone="Kreuzbein / Steißbein" d="M80,236 L140,236 L136,262 L84,262Z"/>
+              
+              <!-- Forearms back -->
+              <path class="body-zone" data-zone="Unterarm links (hinten)" d="M14,200 L22,200 C22,210 20,220 18,232 L12,260 C10,268 8,276 8,282 L0,280 C2,272 4,262 6,252 C8,240 12,220 14,200Z"/>
+              <path class="body-zone" data-zone="Unterarm rechts (hinten)" d="M206,200 L198,200 C198,210 200,220 202,232 L208,260 C210,268 212,276 212,282 L220,280 C218,272 216,262 214,252 C212,240 208,220 206,200Z"/>
+              
+              <!-- Hands back -->
+              <path class="body-zone" data-zone="Hand links (hinten)" d="M0,280 L8,282 C8,290 6,298 4,308 C2,316 0,322 0,326 C-2,330 -4,336 -2,338 C0,336 2,334 4,328 C4,332 2,338 2,342 C4,340 6,336 6,332 C6,336 4,342 4,346 C6,344 8,340 8,336 C8,340 6,346 6,348 C8,346 10,340 10,334 C12,326 12,316 12,306 C12,298 10,290 8,282Z" style="stroke-width:0.5"/>
+              <path class="body-zone" data-zone="Hand rechts (hinten)" d="M220,280 L212,282 C212,290 214,298 216,308 C218,316 220,322 220,326 C222,330 224,336 222,338 C220,336 218,334 216,328 C216,332 218,338 218,342 C216,340 214,336 214,332 C214,336 216,342 216,346 C214,344 212,340 212,336 C212,340 214,346 214,348 C212,346 210,340 210,334 C208,326 208,316 208,306 C208,298 210,290 212,282Z" style="stroke-width:0.5"/>
+
+              <!-- Buttocks -->
+              <path class="body-zone" data-zone="Gesäß links" d="M64,236 L80,236 L84,262 L110,262 L110,290 L72,290 C68,278 66,264 64,236Z"/>
+              <path class="body-zone" data-zone="Gesäß rechts" d="M156,236 L140,236 L136,262 L110,262 L110,290 L148,290 C152,278 154,264 156,236Z"/>
+
+              <!-- Thighs back -->
+              <path class="body-zone" data-zone="Oberschenkel links (hinten)" d="M72,290 L110,290 L106,320 L100,350 L68,350 C68,332 70,314 72,290Z"/>
+              <path class="body-zone" data-zone="Oberschenkel rechts (hinten)" d="M110,290 L148,290 C150,314 152,332 152,350 L120,350 L114,320Z"/>
+
+              <!-- Knees back -->
+              <path class="body-zone" data-zone="Kniekehle links" d="M68,350 L100,350 C98,362 94,372 90,378 L62,378 C64,370 66,362 68,350Z"/>
+              <path class="body-zone" data-zone="Kniekehle rechts" d="M120,350 L152,350 C154,362 156,370 158,378 L130,378 C126,372 122,362 120,350Z"/>
+
+              <!-- Calves -->
+              <path class="body-zone" data-zone="Wade links" d="M62,378 L90,378 C86,396 82,410 78,428 L56,428 C58,410 60,396 62,378Z"/>
+              <path class="body-zone" data-zone="Wade rechts" d="M130,378 L158,378 C160,396 162,410 164,428 L142,428 C138,410 134,396 130,378Z"/>
+
+              <!-- Heels -->
+              <path class="body-zone" data-zone="Ferse links" d="M56,428 L78,428 C76,438 72,446 66,452 C62,454 56,454 54,450 C52,444 54,436 56,428Z"/>
+              <path class="body-zone" data-zone="Ferse rechts" d="M142,428 L164,428 C166,436 168,444 166,450 C164,454 158,454 154,452 C148,446 144,438 142,428Z"/>
+            </svg>
+          </div>
+
+          <div class="body-labels" style="flex:1;min-width:0">
+            <div class="body-label-title">Ausgewählte Stellen:</div>
+            <div class="selected-parts" id="selected-parts"><span style="font-size:12px;color:var(--text3)">Klicke auf den Körper links</span></div>
+            <hr class="divider">
+            <label class="lbl">Zusätzliche Beschreibung</label>
+            <textarea id="symptom-input" rows="3" placeholder="z.B. stechend, seit 2 Tagen, schlimmer beim Atmen..."></textarea>
+            <div class="chips">
+              <div class="chip" onclick="addChip(this,'stechend')">stechend</div>
+              <div class="chip" onclick="addChip(this,'dumpf')">dumpf</div>
+              <div class="chip" onclick="addChip(this,'brennend')">brennend</div>
+              <div class="chip" onclick="addChip(this,'ziehend')">ziehend</div>
+              <div class="chip" onclick="addChip(this,'Fieber')">Fieber</div>
+              <div class="chip" onclick="addChip(this,'Übelkeit')">Übelkeit</div>
+              <div class="chip" onclick="addChip(this,'Schwindel')">Schwindel</div>
+              <div class="chip" onclick="addChip(this,'Taubheitsgefühl')">Taubheitsgefühl</div>
+              <div class="chip" onclick="addChip(this,'seit heute')">seit heute</div>
+              <div class="chip" onclick="addChip(this,'seit Tagen')">seit Tagen</div>
+              <div class="chip" onclick="addChip(this,'seit Wochen')">seit Wochen</div>
+            </div>
+          </div>
+        </div>
+        <button class="btn" id="btn-symptom" onclick="checkSymptoms()">
+          <span>KI-Analyse starten</span>
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2.5 7.5h10M8.5 3.5l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="result" id="symptom-result">
+          <div class="result-head"><div class="dot"></div><span class="result-lbl">KI-Analyse</span></div>
+          <div class="result-text" id="symptom-result-text"></div>
+          <div class="disclaimer">⚕ Kein Ersatz für ärztliche Beratung. Bei starken oder anhaltenden Beschwerden: Arzt aufsuchen oder 116 117 anrufen.</div>
+        </div>
+      </div>
+
+      <!-- BEFUND -->
+      <div id="panel-befund" class="panel">
+        <label class="lbl">Arztbrief oder Befund einfügen</label>
+        <textarea id="befund-input" rows="6" placeholder="z.B. Diagnose: Lumboischialgie links, Bandscheibenprotrusion L4/L5, Empfehlung: Physiotherapie, MRT-Kontrolle in 6 Wochen..."></textarea>
+        <button class="btn" id="btn-befund" onclick="erklaereBefund()">
+          <span>Befund erklären</span>
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2.5 7.5h10M8.5 3.5l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="result" id="befund-result">
+          <div class="result-head"><div class="dot"></div><span class="result-lbl">Erklärung in einfacher Sprache</span></div>
+          <div class="result-text" id="befund-result-text"></div>
+          <div class="disclaimer">⚕ Diese Erklärung dient nur dem Verständnis. Fragen zur Behandlung bitte mit dem Arzt besprechen.</div>
+        </div>
+      </div>
+
+      <!-- MEDIKAMENTEN CHECK -->
+      <div id="panel-medcheck" class="panel">
+        <label class="lbl">Medikamente eingeben (eines nach dem anderen)</label>
+        <div class="med-input-row">
+          <input type="text" id="med-input" placeholder="z.B. Ibuprofen, ASS, Metformin..." onkeydown="if(event.key==='Enter')addMed()">
+          <button class="btn btn-sec" style="margin-top:0;width:auto;padding:12px 16px" onclick="addMed()">+ Hinzufügen</button>
+        </div>
+        <div class="med-tag-list" id="med-tags"></div>
+        <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Bekannte Medikamente: Ibuprofen, ASS, Metformin, Ramipril, Simvastatin, Omeprazol, Amoxicillin</p>
+        <button class="btn" id="btn-med" onclick="checkMedikamente()">
+          <span>Wechselwirkungen prüfen</span>
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2.5 7.5h10M8.5 3.5l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="result" id="med-result">
+          <div class="result-head"><div class="dot"></div><span class="result-lbl">Wechselwirkungsanalyse</span></div>
+          <div class="result-text" id="med-result-text"></div>
+          <div class="disclaimer">⚕ Keine medizinische Beratung. Bitte Apotheker oder Arzt befragen vor der Einnahme neuer Medikamente.</div>
+        </div>
+      </div>
+
+      <!-- NOTAUFNAHME -->
+      <div id="panel-notfall" class="panel">
+        <div class="notfall-info">
+          Notruf Deutschland: <span class="notfall-num">🚨 112</span>
+          Ärztlicher Bereitschaftsdienst: <span class="notfall-num">📞 116 117</span>
+          Giftnotrufzentrale: <span class="notfall-num">☎ 0228 19240</span>
+        </div>
+        <label class="lbl">Nächste Notaufnahmen in Rheinland-Pfalz</label>
+        <div class="clinic-list">
+          <div class="clinic-card">
+            <div class="clinic-name">Verbundkrankenhaus Bernkastel-Wittlich</div>
+            <div class="clinic-meta">Koblenzer Str. 91, 54516 Wittlich · Notaufnahme 24/7 · ☎ 06571 15-0</div>
+          </div>
+          <div class="clinic-card">
+            <div class="clinic-name">Krankenhaus Maria Hilf — Daun</div>
+            <div class="clinic-meta">Waldstr. 2, 54550 Daun · Innere Medizin & Chirurgie · ☎ 06592 71-0</div>
+          </div>
+          <div class="clinic-card">
+            <div class="clinic-name">Westpfalz-Klinikum Kaiserslautern</div>
+            <div class="clinic-meta">Hellmut-Hartert-Str. 1, 67655 KL · Zentrales Traumazentrum · ☎ 0631 203-0</div>
+          </div>
+          <div class="clinic-card">
+            <div class="clinic-name">Universitätsmedizin Mainz</div>
+            <div class="clinic-meta">Langenbeckstr. 1, 55131 Mainz · Maximalversorger · ☎ 06131 17-0</div>
+          </div>
+        </div>
+        <button class="btn btn-sec" style="margin-top:14px" id="btn-notfall" onclick="findNearby()">
+          <span>KI: Wann welche Notaufnahme?</span>
+        </button>
+        <div class="result" id="notfall-result">
+          <div class="result-head"><div class="dot"></div><span class="result-lbl">Empfehlung</span></div>
+          <div class="result-text" id="notfall-result-text"></div>
+        </div>
+      </div>
+
+      <!-- VERLAUF -->
+      <div id="panel-history" class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <label class="lbl" style="margin:0">Gespeicherte Analysen</label>
+          <button class="btn btn-sec" style="margin:0;width:auto;padding:7px 14px;font-size:12px" onclick="clearHistory()">Alle löschen</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </div>
+
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num">4</div><div class="stat-desc">Features</div></div>
+      <div class="stat"><div class="stat-num">4,99€</div><div class="stat-desc">Pro Monat</div></div>
+      <div class="stat"><div class="stat-num">DE</div><div class="stat-desc">Auf Deutsch</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const app = document.getElementById('app');
+let currentTheme = localStorage.getItem('bk-theme') || 'system';
+let selectedParts = [];
+let medList = [];
+let history = JSON.parse(localStorage.getItem('bk-history') || '[]');
+let currentView = 'front';
+
+// Theme
+function applyTheme() {
+  if (currentTheme === 'system') {
+    app.removeAttribute('data-theme');
+    document.getElementById('theme-toggle').textContent = window.matchMedia('(prefers-color-scheme:dark)').matches ? '☀' : '☾';
+  } else if (currentTheme === 'dark') {
+    app.setAttribute('data-theme','dark');
+    document.getElementById('theme-toggle').textContent = '☀';
+  } else {
+    app.setAttribute('data-theme','light');
+    document.getElementById('theme-toggle').textContent = '☾';
+  }
+}
+document.getElementById('theme-toggle').onclick = function() {
+  if (currentTheme === 'system') {
+    currentTheme = (app.getAttribute('data-theme') === 'dark' || (!app.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme:dark)').matches)) ? 'light' : 'dark';
+  } else if (currentTheme === 'dark') {
+    currentTheme = 'light';
+  } else {
+    currentTheme = 'dark';
+  }
+  localStorage.setItem('bk-theme', currentTheme);
+  applyTheme();
+};
+applyTheme();
+
+// Tab switching
+function switchTab(tab, el) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (tab === 'history') renderHistory();
+}
+
+// Body view toggle (front/back)
+function switchView(view, btn) {
+  currentView = view;
+  document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('body-front').style.display = view === 'front' ? 'block' : 'none';
+  document.getElementById('body-back').style.display = view === 'back' ? 'block' : 'none';
+}
+
+// Body zone interaction
+const tooltip = document.getElementById('body-tooltip');
+
+document.querySelectorAll('.body-zone').forEach(zone => {
+  const name = zone.getAttribute('data-zone');
+  
+  zone.addEventListener('click', () => {
+    const idx = selectedParts.indexOf(name);
+    if (idx > -1) {
+      selectedParts.splice(idx, 1);
+      zone.classList.remove('active');
+    } else {
+      selectedParts.push(name);
+      zone.classList.add('active');
+    }
+    renderSelectedParts();
+  });
+
+  zone.addEventListener('mouseenter', (e) => {
+    const rect = zone.getBoundingClientRect();
+    const wrapRect = zone.closest('.body-svg-wrap').getBoundingClientRect();
+    tooltip.textContent = name;
+    tooltip.style.left = (rect.left + rect.width/2 - wrapRect.left) + 'px';
+    tooltip.style.top = (rect.top - wrapRect.top - 6) + 'px';
+    tooltip.classList.add('show');
+  });
+
+  zone.addEventListener('mouseleave', () => {
+    tooltip.classList.remove('show');
+  });
+});
+
+function renderSelectedParts() {
+  const container = document.getElementById('selected-parts');
+  if (selectedParts.length === 0) {
+    container.innerHTML = '<span style="font-size:12px;color:var(--text3)">Klicke auf den Körper links</span>';
+    return;
+  }
+  container.innerHTML = selectedParts.map(p => 
+    `<span class="part-tag">${p}<button onclick="removePart('${p.replace(/'/g,"\\'")}')">×</button></span>`
+  ).join('');
+}
+
+function removePart(name) {
+  selectedParts = selectedParts.filter(p => p !== name);
+  // Deactivate zone in both SVGs
+  document.querySelectorAll('.body-zone').forEach(z => {
+    if (z.getAttribute('data-zone') === name) z.classList.remove('active');
+  });
+  renderSelectedParts();
+}
+
+// Chips
+function addChip(el, text) {
+  el.classList.toggle('active');
+  const input = document.getElementById('symptom-input');
+  const vals = input.value.split(',').map(v => v.trim()).filter(Boolean);
+  const idx = vals.indexOf(text);
+  if (idx > -1) vals.splice(idx, 1); else vals.push(text);
+  input.value = vals.join(', ');
+}
+
+// Medications
+function addMed() {
+  const input = document.getElementById('med-input');
+  const val = input.value.trim();
+  if (!val || medList.includes(val)) { input.value = ''; return; }
+  medList.push(val);
+  input.value = '';
+  renderMedTags();
+}
+
+function removeMed(name) {
+  medList = medList.filter(m => m !== name);
+  renderMedTags();
+}
+
+function renderMedTags() {
+  document.getElementById('med-tags').innerHTML = medList.map(m =>
+    `<span class="med-tag">${m}<button onclick="removeMed('${m}')">×</button></span>`
+  ).join('');
+}
+
+// History
+function saveHistory(type, query, answer) {
+  const item = {
+    type, query: query.substring(0, 80), answer,
+    date: new Date().toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' })
+  };
+  history.unshift(item);
+  if (history.length > 20) history = history.slice(0, 20);
+  localStorage.setItem('bk-history', JSON.stringify(history));
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (history.length === 0) {
+    el.innerHTML = '<div class="empty-state">Noch keine Analysen gespeichert.<br>Starte deinen ersten Check!</div>';
+    return;
+  }
+  el.innerHTML = history.map((item, i) => `
+    <div class="history-item" onclick="showHistoryDetail(${i})">
+      <div class="history-date">${item.date}</div>
+      <div class="history-q">${item.query}</div>
+      <span class="history-type">${item.type}</span>
+    </div>
+  `).join('');
+}
+
+function showHistoryDetail(i) {
+  const item = history[i];
+  alert(item.query + '\n\n' + item.answer.replace(/<[^>]+>/g,''));
+}
+
+function clearHistory() {
+  if (confirm('Gesamten Verlauf löschen?')) {
+    history = [];
+    localStorage.removeItem('bk-history');
+    renderHistory();
+  }
+}
+
+function formatResponse(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n\n/g,'<br><br>')
+    .replace(/\n/g,'<br>');
+}
+
+// Claude API calls
+async function callClaude(sys, msg, resultId, btnId, histType, histQuery) {
+  const btn = document.getElementById(btnId);
+  const resultArea = document.getElementById(resultId);
+  const resultText = document.getElementById(resultId + '-text');
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div><span>Analysiere...</span>';
+  resultArea.classList.add('show');
+  resultText.innerHTML = '<div style="display:flex;align-items:center;gap:10px;color:var(--text2);font-size:13px"><div class="spinner spinner-dark"></div><span>KI denkt nach...</span></div>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: sys,
+        messages: [{ role: 'user', content: msg }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Keine Antwort erhalten.';
+    resultText.innerHTML = formatResponse(text);
+    saveHistory(histType, histQuery, text);
+  } catch(e) {
+    resultText.innerHTML = '<span style="color:var(--warn)">Verbindungsfehler. Bitte erneut versuchen.</span>';
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>Erneut analysieren</span><svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2.5 7.5h10M8.5 3.5l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function checkSymptoms() {
+  const loc = selectedParts.join(', ');
+  const desc = document.getElementById('symptom-input').value.trim();
+  if (!loc && !desc) { alert('Bitte wähle eine Körperstelle oder beschreibe deine Symptome.'); return; }
+  const query = (loc ? `Betroffene Stellen: ${loc}. ` : '') + (desc ? `Beschreibung: ${desc}` : '');
+  const sys = `Du bist ein einfühlsamer medizinischer Assistent. Antworte IMMER auf Deutsch, klar und ohne Fachjargon. Struktur: 1) Was könnte es sein (2-3 häufige Ursachen), 2) Was du jetzt tun kannst, 3) Wann zum Arzt. Maximal 180 Wörter. Du ersetzt keinen Arzt.`;
+  callClaude(sys, query, 'symptom-result', 'btn-symptom', 'Symptom-Check', query);
+}
+
+function erklaereBefund() {
+  const input = document.getElementById('befund-input').value.trim();
+  if (!input) { alert('Bitte füge einen Befund ein.'); return; }
+  const sys = `Du übersetzt medizinische Arztbriefe in einfaches Deutsch. Erkläre: 1) Was die Diagnose bedeutet, 2) Was die Maßnahmen bedeuten, 3) Was der Patient jetzt wissen sollte. Maximal 180 Wörter. Beruhigend und klar.`;
+  callClaude(sys, `Befund: ${input}`, 'befund-result', 'btn-befund', 'Arztbrief', input);
+}
+
+function checkMedikamente() {
+  if (medList.length < 2) { alert('Bitte mindestens 2 Medikamente eingeben.'); return; }
+  const query = medList.join(', ');
+  const sys = `Du bist ein Pharmazie-Assistent. Analysiere Wechselwirkungen auf Deutsch. Struktur: 1) Bekannte Wechselwirkungen, 2) Was zu beachten ist, 3) Empfehlung. Maximal 180 Wörter.`;
+  callClaude(sys, `Medikamente: ${query}`, 'med-result', 'btn-med', 'Medikamenten-Check', query);
+}
+
+function findNearby() {
+  const sys = `Du bist ein medizinischer Notfall-Berater in Deutschland. Erkläre wann man Notaufnahme, Bereitschaftsdienst (116 117) oder Hausarzt aufsuchen sollte. Konkrete Beispiele. Maximal 150 Wörter.`;
+  callClaude(sys, `Wann welche medizinische Einrichtung in Deutschland?`, 'notfall-result', 'btn-notfall', 'Notfall-Info', 'Notaufnahme-Orientierung');
+}
+</script>
+</body>
+</html>
